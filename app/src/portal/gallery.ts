@@ -9,9 +9,13 @@ import { accessToken } from './tokens'
 import { shareTextTemplate, shareUrl } from './settings'
 import { Lang, t } from './i18n'
 import { removalRequestsEnabled } from './removal'
+import { listSharedLinks } from './links'
+import { uploadTarget, viewOnlySibling } from './upload'
 
 export interface PortalGalleryData {
-  // Link that opens this album without typing the password (QR target)
+  // Link that opens this album without typing the password (QR target).
+  // Empty when the album must not be passed on: an upload share without a
+  // second, view-only share of the same album.
   accessUrl: string
   // Inline SVG of the QR code for accessUrl
   qrSvg: string
@@ -24,6 +28,8 @@ export interface PortalGalleryData {
   albumShareText: string
   // Guests can ask for photos to be removed (SMTP configured)
   removalEnabled: boolean
+  // Guests can send photos into the inbox (see upload.ts)
+  uploadEnabled: boolean
 }
 
 // Album description lines that set the share text: "Share: ..." for English
@@ -57,7 +63,7 @@ export function shareTemplateFor (share: SharedLink, title: string, lang: Lang):
   return (custom || shareTextTemplate(lang)).split('{title}').join(title).split('{titel}').join(title)
 }
 
-export function accessUrlFor (share: SharedLink, baseUrl: string): string {
+export function accessUrlFor (share: { key: string, password?: string | null }, baseUrl: string): string {
   // Links without a password are already public via their key
   return share.password
     ? `${baseUrl}/z/${accessToken(share.key, share.password)}`
@@ -73,14 +79,28 @@ export function qrSvg (url: string): Promise<string> {
   })
 }
 
+/**
+ * The link guests pass on. Guests of an upload share pass on the album's
+ * view-only share instead, so the right to send photos stays with the
+ * people the operator gave that password to.
+ */
+async function passOnUrl (share: SharedLink, baseUrl: string): Promise<string> {
+  const list = await listSharedLinks()
+  const own = list.ok ? list.links.find(link => link.key === share.key) : undefined
+  if (!own?.allowUpload) return accessUrlFor(share, baseUrl)
+  const sibling = viewOnlySibling(list.ok ? list.links : [], own)
+  return sibling ? accessUrlFor(sibling, baseUrl) : ''
+}
+
 export async function portalGalleryData (share: SharedLink, title: string, baseUrl: string, lang: Lang): Promise<PortalGalleryData> {
-  const accessUrl = accessUrlFor(share, baseUrl)
+  const accessUrl = await passOnUrl(share, baseUrl)
   return {
     accessUrl,
-    qrSvg: await qrSvg(accessUrl),
+    qrSvg: accessUrl ? await qrSvg(accessUrl) : '',
     shareTemplate: shareTemplateFor(share, title, lang),
     shareUrl: shareUrl(),
     albumShareText: t(lang).gallery.albumShareText(title),
-    removalEnabled: removalRequestsEnabled()
+    removalEnabled: removalRequestsEnabled(),
+    uploadEnabled: !!(await uploadTarget(share.key))
   }
 }

@@ -16,9 +16,12 @@ import { log } from '../utils/log'
 import { listSharedLinks } from './links'
 import { clientIp, throttleKey } from './security'
 import { LoginThrottle } from './throttle'
+import { isInboxKey } from './upload'
 
 /** Keys the portal knows, or undefined if the list is unavailable. */
 export type KnownKeys = () => Promise<Set<string> | undefined>
+/** Keys guests must never open (the inbox for guest uploads). */
+export type BlockedKey = (key: string) => Promise<boolean>
 
 export function newKeyThrottle () {
   return new LoginThrottle({
@@ -35,10 +38,17 @@ async function ownerKeys (): Promise<Set<string> | undefined> {
   return list.ok ? new Set(list.links.map(link => link.key)) : undefined
 }
 
-export function createShareKeyGuard (knownKeys: KnownKeys = ownerKeys, throttle = newKeyThrottle()) {
+export function createShareKeyGuard (knownKeys: KnownKeys = ownerKeys, throttle = newKeyThrottle(), blocked: BlockedKey = isInboxKey) {
   return (req: Request, res: Response, next: NextFunction): void => {
     const key = req.params.key
-    knownKeys().catch(() => undefined).then(known => {
+    Promise.all([
+      knownKeys().catch(() => undefined),
+      key ? blocked(key).catch(() => false) : false
+    ]).then(([known, isBlocked]) => {
+      if (isBlocked) {
+        respondToInvalidRequest(res, 404, 'Share key is the upload inbox')
+        return
+      }
       // List unavailable: Immich decides alone, and nobody is counted
       if (!known || !key || known.has(key)) return next()
 

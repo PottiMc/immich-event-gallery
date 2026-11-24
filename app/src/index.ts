@@ -31,6 +31,7 @@ import { registerPortalRoutes, unlockShare } from './portal/routes'
 import { startAdminServer } from './portal/admin'
 import { handleRemovalRequest } from './portal/removal'
 import { handleNewsletterSignup } from './portal/newsletter'
+import { handleUploadFile, handleUploadFinish, handleUploadStart } from './portal/upload'
 import { logMailConfig } from './portal/mail'
 import { shareKeyGuard } from './portal/key-guard'
 import { securityHeaders } from './portal/security'
@@ -296,6 +297,38 @@ app.post('/share/:key/newsletter', shareKeyGuard, decodeCookie, asyncHandler(asy
     return
   }
   await handleNewsletterSignup(req, res, resolved.link)
+}))
+
+/*
+ * [ROUTES] Portal: guests send photos into the inbox share (see
+ * portal/upload.ts): start a batch (JSON), one POST per file with the raw
+ * file as the body, then finish. Only for shares that allow uploads.
+ */
+app.post('/share/:key/upload', shareKeyGuard, decodeCookie, asyncHandler(async (req, res) => {
+  const resolved = await resolveShare(req, KeyType.key)
+  if (!resolved.ok) {
+    respondToInvalidRequest(res, resolved.status, resolved.reason)
+    return
+  }
+  await handleUploadStart(req, res, resolved.link)
+}))
+app.post('/share/:key/upload/:batch/finish', shareKeyGuard, decodeCookie, asyncHandler(async (req, res) => {
+  const resolved = await resolveShare(req, KeyType.key)
+  if (!resolved.ok) {
+    respondToInvalidRequest(res, resolved.status, resolved.reason)
+    return
+  }
+  await handleUploadFinish(req, res)
+}))
+app.post('/share/:key/upload/:batch', shareKeyGuard, decodeCookie, asyncHandler(async (req, res) => {
+  const resolved = await resolveShare(req, KeyType.key)
+  if (!resolved.ok) {
+    // Stop reading a file body that is still on its way
+    res.set('Connection', 'close')
+    respondToInvalidRequest(res, resolved.status, resolved.reason)
+    return
+  }
+  await handleUploadFile(req, res)
 }))
 
 /*

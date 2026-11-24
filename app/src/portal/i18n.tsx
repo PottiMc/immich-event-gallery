@@ -285,8 +285,94 @@ const en = {
     mailGuestLang: 'guest language'
   },
 
+  upload: {
+    button: 'Add photos',
+    buttonTitle: 'Send me your own photos of the event',
+    title: 'Add your photos',
+    intro: 'Did you take photos too? Send them to me – I’ll look through them and add the best ones to this album.',
+    privacy: 'Please only send photos you took yourself. Other guests will see them in the album, so anyone who can ' +
+      'be clearly recognised should be fine with that. I only use your name and e-mail address to get back to you ' +
+      'about your photos.',
+    privacyLink: 'Privacy policy',
+    nameLabel: 'Your name',
+    emailLabel: 'Your e-mail address',
+    filesLabel: 'Photos and videos',
+    choose: 'Choose photos',
+    limits: (files: number, photoMb: number, videoMb: number) =>
+      `Up to ${files} files at a time · photos up to ${photoMb} MB · videos up to ${videoMb} MB`,
+    submit: 'Send photos',
+    doneHeading: 'Thank you!',
+    doneText: 'Your photos have reached me. Once I’ve looked through them, the best ones will appear in the album.',
+    more: 'Send more photos',
+    close: 'Close',
+    errorInvalid: 'Please enter your name and a valid e-mail address.',
+    errorTooMany: (max: number) => `Please send no more than ${max} files at a time.`,
+    errorType: 'Only photos and videos can be sent (JPEG, HEIC, PNG, WebP, MP4, MOV …).',
+    errorTooLarge: (mb: number) => `This file is larger than ${mb} MB.`,
+    errorGuestLimit: 'You have reached today’s upload limit. Please try again tomorrow.',
+    errorDayLimit: 'Today’s upload limit has been reached. Please try again tomorrow.',
+    errorBusy: 'A lot is going on right now – please try again in a moment.',
+    errorFailed: 'This file could not be sent.',
+    errorUnavailable: 'Uploading is not possible right now.',
+    // E-mail to the operator
+    mailSubject: (album: string, n: number) => `New guest photos: ${album} (${n})`,
+    mailIntro: 'A guest has sent photos. They are in the inbox album and only become visible to other guests ' +
+      'once you add them to the event album.',
+    mailAlbum: 'Album',
+    mailName: 'Name',
+    mailEmail: 'E-mail',
+    mailReplyHint: '(replying to this e-mail goes straight to this address)',
+    mailFiles: 'Files',
+    mailDuplicate: 'already in Immich',
+    mailFailed: (n: number) => n === 1 ? '1 file did not arrive.' : `${n} files did not arrive.`,
+    mailReview: 'Review them in the inbox album, add the good ones to the event album, then remove them from the inbox:',
+    mailInboxFallback: 'Immich → Albums → the album of the inbox share (set IMMICH_ADMIN_URL for a direct link)',
+    mailSent: 'Sent',
+    mailGuestLang: 'guest language'
+  },
+
   admin: {
     title: 'Photo admin',
+    uploadHeading: 'Guest uploads',
+    uploadOff: 'off',
+    uploadIntro: 'Guests of a share with “Allow public user to upload” switched on in Immich can send their own ' +
+      'photos. The files never go straight into the album: they land in the inbox, a separate share that also ' +
+      'allows uploads. You review them in Immich and add the good ones to the event album.',
+    uploadInboxLabel: 'Inbox share',
+    uploadNone: '– none (uploads off) –',
+    uploadOptionNoUpload: '(uploads not allowed)',
+    uploadSaved: 'Saved ✓',
+    uploadActive: (n: number) => n === 1
+      ? 'Uploads are on. 1 share accepts photos.'
+      : `Uploads are on. ${n} shares accept photos.`,
+    uploadProblems: {
+      unset: 'No inbox chosen, so uploads are off.',
+      missing: 'The chosen inbox share no longer exists in Immich. Uploads are off.',
+      expired: 'The inbox share has expired. Uploads are off.',
+      noUpload: 'The inbox share does not allow uploads. Switch on “Allow public user to upload” for it in Immich.',
+      unavailable: 'Immich is not reachable, so the inbox cannot be checked.',
+      mail: 'E-mail is not set up (SMTP_HOST, SMTP_FROM). Uploads stay off until it works.'
+    } as Record<'unset' | 'missing' | 'expired' | 'noUpload' | 'unavailable' | 'mail', string>,
+    uploadSteps: () => [
+      <>In Immich, create an album such as <em>Guest uploads</em> and share it with a link: switch on <em>Allow public
+        user to upload</em> and set a long password. Guests never see this share.</>,
+      <>Choose that share above as the inbox and save.</>,
+      <>For each event that should take photos, create a second share of the event album with its own password and
+        <em> Allow public user to upload</em>. Guests with this password see the album and an <em>Add photos</em>
+        button; guests with the normal password don’t. “Share album” hands out the normal password’s link.</>,
+      <>You get an e-mail per upload. Review the photos in the inbox album, add the good ones to the event album and
+        then remove them from the inbox.</>
+    ],
+    uploadLimits: (files: number, photoMb: number, videoMb: number, dayFiles: number) =>
+      `Limits: ${files} files per upload, photos up to ${photoMb} MB, videos up to ${videoMb} MB, ` +
+      `${dayFiles} files per guest and day.`,
+    badgeUpload: 'Upload',
+    badgeUploadTitle: 'Guests with this password can send photos (they land in the inbox)',
+    badgeInbox: 'Inbox',
+    noteInbox: 'This share is the inbox for guest uploads. Guests can never open it, not even with its password.',
+    noteUploadNoSibling: 'There is no second share of this album without uploads, so guests with this password ' +
+      'cannot pass the album on (“Share album” is hidden).',
+    noteUploadOff: 'Uploads are off at the moment (see “Guest uploads” below), so this share shows no “Add photos” button.',
     tabShares: 'Shares',
     tabBranding: 'Branding',
     tabNewsletter: 'Newsletter',
@@ -872,8 +958,95 @@ const de: Messages = {
     mailGuestLang: 'Sprache des Gastes'
   },
 
+  upload: {
+    button: 'Fotos hinzufügen',
+    buttonTitle: 'Schick mir deine eigenen Fotos vom Event',
+    title: 'Deine Fotos hinzufügen',
+    intro: 'Du hast auch Fotos gemacht? Schick sie mir – ich schaue sie durch und stelle die schönsten in dieses Album.',
+    privacy: 'Bitte schick nur Fotos, die du selbst gemacht hast. Andere Gäste sehen sie im Album – wer darauf klar ' +
+      'zu erkennen ist, sollte damit einverstanden sein. Deinen Namen und deine E-Mail-Adresse nutze ich nur für ' +
+      'Rückfragen zu deinen Fotos.',
+    privacyLink: 'Datenschutzerklärung',
+    nameLabel: 'Dein Name',
+    emailLabel: 'Deine E-Mail-Adresse',
+    filesLabel: 'Fotos und Videos',
+    choose: 'Fotos auswählen',
+    limits: (files: number, photoMb: number, videoMb: number) =>
+      `Bis zu ${files} Dateien auf einmal · Fotos bis ${photoMb} MB · Videos bis ${videoMb} MB`,
+    submit: 'Fotos senden',
+    doneHeading: 'Danke!',
+    doneText: 'Deine Fotos sind bei mir angekommen. Sobald ich sie durchgesehen habe, erscheinen die schönsten im Album.',
+    more: 'Weitere Fotos senden',
+    close: 'Schließen',
+    errorInvalid: 'Bitte gib deinen Namen und eine gültige E-Mail-Adresse an.',
+    errorTooMany: (max: number) => `Bitte schick höchstens ${max} Dateien auf einmal.`,
+    errorType: 'Es gehen nur Fotos und Videos (JPEG, HEIC, PNG, WebP, MP4, MOV …).',
+    errorTooLarge: (mb: number) => `Die Datei ist größer als ${mb} MB.`,
+    errorGuestLimit: 'Du hast das Upload-Limit für heute erreicht. Bitte versuch es morgen noch einmal.',
+    errorDayLimit: 'Das Upload-Limit für heute ist erreicht. Bitte versuch es morgen noch einmal.',
+    errorBusy: 'Gerade ist viel los – bitte versuch es gleich noch einmal.',
+    errorFailed: 'Diese Datei konnte nicht gesendet werden.',
+    errorUnavailable: 'Hochladen ist gerade nicht möglich.',
+    mailSubject: (album: string, n: number) => `Neue Gäste-Fotos: ${album} (${n})`,
+    mailIntro: 'Ein Gast hat Fotos geschickt. Sie liegen im Eingangs-Album und sind für andere Gäste erst sichtbar, ' +
+      'wenn du sie zum Event-Album hinzufügst.',
+    mailAlbum: 'Album',
+    mailName: 'Name',
+    mailEmail: 'E-Mail',
+    mailReplyHint: '(Antworten auf diese Mail gehen direkt an diese Adresse)',
+    mailFiles: 'Dateien',
+    mailDuplicate: 'war schon in Immich',
+    mailFailed: (n: number) => n === 1 ? '1 Datei ist nicht angekommen.' : `${n} Dateien sind nicht angekommen.`,
+    mailReview: 'Prüfen im Eingangs-Album: gute Fotos zum Event-Album hinzufügen, danach aus dem Eingang entfernen:',
+    mailInboxFallback: 'Immich → Alben → Album der Eingangs-Freigabe (mit IMMICH_ADMIN_URL steht hier ein direkter Link)',
+    mailSent: 'Gesendet',
+    mailGuestLang: 'Sprache des Gastes'
+  },
+
   admin: {
     title: 'Bilder-Admin',
+    uploadHeading: 'Gäste-Uploads',
+    uploadOff: 'aus',
+    uploadIntro: 'Gäste einer Freigabe, bei der in Immich „Erlaube öffentlichen Benutzern, hochzuladen“ an ist, können ' +
+      'eigene Fotos schicken. Die Dateien landen nie direkt im Album, sondern im Eingang: einer eigenen Freigabe, die ' +
+      'ebenfalls Uploads erlaubt. Du prüfst sie in Immich und fügst die guten zum Event-Album hinzu.',
+    uploadInboxLabel: 'Eingangs-Freigabe',
+    uploadNone: '– keine (Uploads aus) –',
+    uploadOptionNoUpload: '(Hochladen nicht erlaubt)',
+    uploadSaved: 'Gespeichert ✓',
+    uploadActive: (n: number) => n === 1
+      ? 'Uploads sind an. 1 Freigabe nimmt Fotos an.'
+      : `Uploads sind an. ${n} Freigaben nehmen Fotos an.`,
+    uploadProblems: {
+      unset: 'Kein Eingang gewählt, Uploads sind aus.',
+      missing: 'Die gewählte Eingangs-Freigabe gibt es in Immich nicht mehr. Uploads sind aus.',
+      expired: 'Die Eingangs-Freigabe ist abgelaufen. Uploads sind aus.',
+      noUpload: 'Die Eingangs-Freigabe erlaubt kein Hochladen. Schalte dafür in Immich „Erlaube öffentlichen ' +
+        'Benutzern, hochzuladen“ ein.',
+      unavailable: 'Immich ist nicht erreichbar, der Eingang lässt sich nicht prüfen.',
+      mail: 'Der Mailversand ist nicht eingerichtet (SMTP_HOST, SMTP_FROM). Solange bleiben Uploads aus.'
+    } as Record<'unset' | 'missing' | 'expired' | 'noUpload' | 'unavailable' | 'mail', string>,
+    uploadSteps: () => [
+      <>Leg in Immich ein Album an, z. B. <em>Gäste-Uploads</em>, und teile es per Link: <em>Erlaube öffentlichen
+        Benutzern, hochzuladen</em> einschalten und ein langes Passwort setzen. Gäste sehen diese Freigabe nie.</>,
+      <>Wähl diese Freigabe oben als Eingang und speichere.</>,
+      <>Für jedes Event, das Fotos annehmen soll, eine zweite Freigabe des Event-Albums mit eigenem Passwort und
+        <em> Erlaube öffentlichen Benutzern, hochzuladen</em> anlegen. Gäste mit diesem Passwort sehen das Album und
+        den Knopf <em>Fotos hinzufügen</em>, Gäste mit dem normalen Passwort nicht. „Album teilen“ gibt den Link des
+        normalen Passworts weiter.</>,
+      <>Pro Upload bekommst du eine Mail. Prüf die Fotos im Eingangs-Album, füge die guten zum Event-Album hinzu und
+        entferne sie danach aus dem Eingang.</>
+    ],
+    uploadLimits: (files: number, photoMb: number, videoMb: number, dayFiles: number) =>
+      `Grenzen: ${files} Dateien pro Upload, Fotos bis ${photoMb} MB, Videos bis ${videoMb} MB, ` +
+      `${dayFiles} Dateien pro Gast und Tag.`,
+    badgeUpload: 'Upload',
+    badgeUploadTitle: 'Gäste mit diesem Passwort können Fotos schicken (landen im Eingang)',
+    badgeInbox: 'Eingang',
+    noteInbox: 'Diese Freigabe ist der Eingang für Gäste-Uploads. Gäste können sie nie öffnen, auch nicht mit ihrem Passwort.',
+    noteUploadNoSibling: 'Es gibt keine zweite Freigabe dieses Albums ohne Upload. Gäste mit diesem Passwort können ' +
+      'das Album deshalb nicht weitergeben („Album teilen“ ist ausgeblendet).',
+    noteUploadOff: 'Uploads sind gerade aus (siehe „Gäste-Uploads“ unten), deshalb zeigt diese Freigabe keinen Knopf „Fotos hinzufügen“.',
     tabShares: 'Freigaben',
     tabBranding: 'Branding',
     tabNewsletter: 'Newsletter',

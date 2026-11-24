@@ -1,0 +1,62 @@
+#
+# Local test environment: a real Immich (without machine learning) plus
+# Mailpit, a mail catcher that shows every e-mail the portal sends. The portal
+# itself runs from source on the host (dev/start.ps1), so code changes only
+# need a rebuild, not a new image.
+#
+#   Immich (operator UI)  http://localhost:2285
+#   Mailpit (inbox)       http://localhost:8025, SMTP on localhost:1025
+#
+# Data lives in named volumes; `dev/stop.ps1 -Reset` removes them.
+# Nothing here is meant for a server: fixed test passwords, no TLS.
+#
+
+name: eg-dev
+
+services:
+  immich-server:
+    image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION:-v3}
+    volumes:
+      - eg-dev-upload:/data
+    environment:
+      DB_HOSTNAME: database
+      DB_USERNAME: postgres
+      DB_PASSWORD: eg-dev-postgres
+      DB_DATABASE_NAME: immich
+      REDIS_HOSTNAME: redis
+      TZ: Europe/Berlin
+      # No machine learning container here; saves 1-2 GB RAM
+      IMMICH_MACHINE_LEARNING_ENABLED: "false"
+    ports:
+      - "127.0.0.1:2285:2283"
+    depends_on:
+      - redis
+      - database
+    restart: unless-stopped
+
+  redis:
+    image: docker.io/valkey/valkey:9@sha256:70739f85ad2ee01a726a965584a0f94895f01b0c60b3cc8b0aeef11eaa6888cf
+    restart: unless-stopped
+
+  database:
+    image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
+    environment:
+      POSTGRES_PASSWORD: eg-dev-postgres
+      POSTGRES_USER: postgres
+      POSTGRES_DB: immich
+      POSTGRES_INITDB_ARGS: '--data-checksums'
+    volumes:
+      - eg-dev-db:/var/lib/postgresql/data
+    shm_size: 128mb
+    restart: unless-stopped
+
+  mailpit:
+    image: docker.io/axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
+    restart: unless-stopped
+
+volumes:
+  eg-dev-upload:
+  eg-dev-db:

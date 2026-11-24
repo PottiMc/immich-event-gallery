@@ -15,3 +15,7 @@ app/public/js/
 
 # Settings saved from the admin page (DATA_DIR) during local development
 /app/data/
+
+# Local test environment (dev/setup.mjs)
+/dev/.env.dev
+/dev/data/

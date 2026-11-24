@@ -525,3 +525,62 @@ body.eg-bar-on #eg-toast { bottom: 96px; }
 .eg-removal-field input:focus, .eg-removal-field textarea:focus { border-color: var(--eg-gold); outline: none; }
 .eg-removal-field small { display: block; margin-top: 4px; color: var(--eg-muted); font-size: 13px; }
 .eg-removal-done-heading { color: var(--eg-gold); font-size: 20px !important; font-weight: 600; }
+
+/* Guest uploads: "Add photos" dialog */
+.eg-upload-choose {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  margin: 0 0 6px;
+  cursor: pointer;
+}
+.eg-upload-choose svg { width: 20px; height: 20px; }
+/* The real file input covers the button, so taps and the keyboard reach it */
+.eg-upload-choose input[type="file"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.eg-upload-choose:focus-within { outline: 2px solid var(--eg-gold); outline-offset: 2px; }
+
+.eg-upload-list {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  border: 1px solid var(--eg-line);
+  border-radius: 10px;
+}
+.eg-upload-list[hidden] { display: none; }
+.eg-upload-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 10px;
+  padding: 8px 12px;
+  font-size: 14px;
+  border-bottom: 1px solid var(--eg-line);
+}
+.eg-upload-list li:last-child { border-bottom: 0; }
+.eg-upload-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eg-upload-status { color: var(--eg-muted); white-space: nowrap; }
+.eg-upload-list li[data-state="done"] .eg-upload-status,
+.eg-upload-list li[data-state="duplicate"] .eg-upload-status { color: var(--eg-gold-light); }
+.eg-upload-list li[data-state="failed"] .eg-upload-status { color: var(--eg-error); white-space: normal; }
+.eg-upload-list li[data-state="skipped"] { opacity: 0.6; }
+.eg-upload-list li[data-state="skipped"] .eg-upload-status { white-space: normal; }
+.eg-upload-track {
+  grid-column: 1 / -1;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(var(--eg-text-rgb), 0.1);
+  overflow: hidden;
+}
+.eg-upload-track[hidden] { display: none; }
+.eg-upload-bar { display: block; height: 100%; width: 0; background: var(--eg-gold); transition: width 0.2s; }
+.eg-upload-summary { color: var(--eg-muted); }

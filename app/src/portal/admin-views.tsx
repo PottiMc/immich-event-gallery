@@ -31,6 +31,25 @@ export interface AdminLinkView {
   weak: boolean
   duplicate: boolean
   neverExpires: boolean
+  /** The inbox for guest uploads */
+  inbox: boolean
+  /** Guests of this share may send photos */
+  upload: boolean
+  /** ... but uploads are off (no inbox or no e-mail) */
+  uploadOff: boolean
+  /** ... and there is no view-only share of the album to pass on */
+  uploadNoSibling: boolean
+}
+
+export interface AdminUploadView {
+  inboxId: string
+  options: Array<{ id: string, title: string, allowUpload: boolean }>
+  problem?: 'unset' | 'missing' | 'expired' | 'noUpload' | 'unavailable' | 'mail'
+  /** Shares whose guests may send photos */
+  shareCount: number
+  /** Files per upload, photo MB, video MB, files per guest and day */
+  limits: [number, number, number, number]
+  saved: boolean
 }
 
 export interface AdminSettingsView {
@@ -52,6 +71,7 @@ export interface AdminPageProps {
   /** Unfold the help section (after "New suggestions") */
   helpOpen: boolean
   settings: AdminSettingsView
+  uploads: AdminUploadView
 }
 
 function countText (link: AdminLinkView, m: Messages): string {
@@ -69,6 +89,10 @@ function Badges ({ link, m }: { link: AdminLinkView, m: Messages }) {
       )}
       {link.weak && link.status === 'active' && <span class="adm-badge adm-warn">{m.admin.weak}</span>}
       {link.neverExpires && live && <span class="adm-badge adm-muted">{m.admin.neverExpires}</span>}
+      {link.inbox && <span class="adm-badge adm-info">{m.admin.badgeInbox}</span>}
+      {link.upload && live && (
+        <span class={'adm-badge ' + (link.uploadOff ? 'adm-muted' : 'adm-info')} title={m.admin.badgeUploadTitle}>{m.admin.badgeUpload}</span>
+      )}
     </>
   )
 }
@@ -81,7 +105,7 @@ function statusLabel (status: AdminLinkView['status'], m: Messages): string {
 
 /** One compact row per share; QR code and the rarer actions fold out. */
 function LinkRow ({ link, m }: { link: AdminLinkView, m: Messages }) {
-  const usable = link.status !== 'expired'
+  const usable = link.status !== 'expired' && !link.inbox
   const panelId = 'details-' + link.id
   const label = statusLabel(link.status, m)
   return (
@@ -95,6 +119,7 @@ function LinkRow ({ link, m }: { link: AdminLinkView, m: Messages }) {
           {' · '}{link.expiresText}
           {' '}<Badges link={link} m={m}/>
         </p>
+        {link.inbox && <p class="adm-note">{m.admin.noteInbox}</p>}
       </div>
       <div class="adm-row-pass">
         {link.password
@@ -116,6 +141,8 @@ function LinkRow ({ link, m }: { link: AdminLinkView, m: Messages }) {
           <div class="adm-panel-body">
             {link.status === 'no-password' && <p class="adm-note">{m.admin.noteNoPassword}</p>}
             {link.duplicate && <p class="adm-note">{m.admin.noteDuplicate}</p>}
+            {link.upload && link.uploadOff && <p class="adm-note">{m.admin.noteUploadOff}</p>}
+            {link.upload && link.uploadNoSibling && <p class="adm-note">{m.admin.noteUploadNoSibling}</p>}
             <div class="adm-actions">
               <a class="adm-btn" href={`/qr/${link.id}.png`} download>{m.admin.qrPng}</a>
               <a class="adm-btn" href={`/qr/${link.id}.svg`} download>{m.admin.qrSvg}</a>
@@ -162,6 +189,40 @@ function SettingsSection ({ settings, m }: { settings: AdminSettingsView, m: Mes
   )
 }
 
+function UploadSection ({ uploads, csrf, m }: { uploads: AdminUploadView, csrf: string, m: Messages }) {
+  const problem = uploads.problem
+  return (
+    <details class="adm-help adm-fold adm-settings" id="uploads" open={uploads.saved || (!!problem && problem !== 'unset')}>
+      <summary>
+        <h2>{m.admin.uploadHeading}</h2>
+        <span class="adm-summary-value">{problem ? m.admin.uploadOff : m.admin.uploadActive(uploads.shareCount)}</span>
+      </summary>
+      {uploads.saved && <p class="adm-saved">{m.admin.uploadSaved}</p>}
+      {problem && problem !== 'unset' && <div class="adm-alert">{m.admin.uploadProblems[problem]}</div>}
+      <p>{m.admin.uploadIntro}</p>
+      <form method="post" action="/uploads" class="adm-form adm-upload-form">
+        <input type="hidden" name="csrf" value={csrf}/>
+        <label class="adm-select">
+          <span>{m.admin.uploadInboxLabel}</span>
+          <select name="inboxId">
+            <option value="" selected={!uploads.inboxId}>{m.admin.uploadNone}</option>
+            {uploads.options.map(option => (
+              <option key={option.id} value={option.id} selected={option.id === uploads.inboxId}>
+                {option.title}{option.allowUpload ? '' : ' ' + m.admin.uploadOptionNoUpload}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button type="submit" class="adm-btn adm-btn-primary">{m.admin.save}</button>
+      </form>
+      <ol>
+        {m.admin.uploadSteps().map((step, i) => <li key={i}>{step}</li>)}
+      </ol>
+      <p class="adm-note">{m.admin.uploadLimits(...uploads.limits)}</p>
+    </details>
+  )
+}
+
 interface AdminHeaderProps {
   lang: Lang
   active: 'shares' | 'stats' | 'branding' | 'newsletter'
@@ -203,7 +264,7 @@ export function AdminHeader ({ lang, active, title, subtitle }: AdminHeaderProps
 export function AdminPage (props: AdminPageProps) {
   const m = t(props.lang)
   const brand = brandName(props.lang)
-  const active = props.links.filter(l => l.status === 'active').length
+  const active = props.links.filter(l => l.status === 'active' && !l.inbox).length
   const current = props.links.filter(l => l.status !== 'expired')
   const expired = props.links.filter(l => l.status === 'expired')
   return (
@@ -261,6 +322,7 @@ export function AdminPage (props: AdminPageProps) {
           )}
 
           <SettingsSection settings={props.settings} m={m}/>
+          <UploadSection uploads={props.uploads} csrf={props.settings.csrf} m={m}/>
 
           <details class="adm-help adm-fold" id="hilfe" open={props.helpOpen || (props.links.length === 0 && !props.error)}>
             <summary><h2>{m.admin.helpHeading}</h2><span class="adm-summary-value adm-summary-hint">{m.admin.helpHint}</span></summary>

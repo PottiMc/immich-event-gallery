@@ -33,7 +33,15 @@ Immich is automatically online.
   select photos and send a privacy reason, explanation, name and e-mail to `POST /share/:key/removal-request` (JSON,
   same-origin, unlocked share only). The operator gets an e-mail via nodemailer; nothing is written to Immich.
   3 requests per IP and hour, 30 in total, max 50 photos.
-- E-mail (`portal/mail.ts`) is shared by removal requests and the newsletter: env `SMTP_*`, one connection per send,
+- Guest uploads (`portal/upload.ts`, `client/upload.ts`): a share with "Allow public user to upload" in Immich gets an
+  *Add photos* button (if e-mail works and an inbox is chosen in the admin, `settings.json` `uploadInboxId`). Guests
+  send name, e-mail and files: `POST /share/:key/upload` starts a batch, one raw-body POST per file to
+  `/share/:key/upload/:batch`, then `/finish`. Files stream to Immich `POST /assets` with the **inbox** share's key
+  (never the guest's), named `<album>--<guest>--<original>`; one mail per batch to `UPLOAD_NOTIFY_TO`. Magic-byte
+  check, daily budgets per IP and total, parallel limits. The inbox is excluded from password matching, unlock and
+  every `/share/` route (key guard). "Share album" of an upload share passes on the album's view-only share
+  (`viewOnlySibling`) or is hidden.
+- E-mail (`portal/mail.ts`) is shared by removal requests, guest uploads and the newsletter: env `SMTP_*`, one connection per send,
   sends queued one at a time, strict address check, readable SMTP error causes, one startup log line.
 - Newsletter (`portal/newsletter.ts`, `client/newsletter.ts`, admin tab in `portal/admin-newsletter.ts`): switched on
   in the admin (`settings.json`), a sign-up band placed between the photo rows by `insertBand` in `client/layout.ts`,
@@ -78,6 +86,9 @@ cd app && npm ci && npm run build && npm test && npx eslint src/
 npm run dev    # needs app/.env: IMMICH_URL, IMMICH_API_KEY, PORTAL_SECRET, PUBLIC_BASE_URL[, PORTAL_ADMIN_PASSWORD]
 ```
 
+Local environment with a real Immich, sample albums and Mailpit: `.\dev\start.ps1` (see `dev/README.md`). The
+portal there reads only `dev/.env.dev` via `DOTENV_CONFIG_PATH` and runs with the marker `--eg-dev-portal`.
+
 ## Rules
 
 - Guest- and operator-facing UI text exists in **English (default) and German**. Add every new text to both
@@ -85,7 +96,8 @@ npm run dev    # needs app/.env: IMMICH_URL, IMMICH_API_KEY, PORTAL_SECRET, PUBL
   `public/portal/` get their texts through `data-` attributes. Code, comments, docs and commit messages are
   **English**.
 - Keep changes inside the `portal` paths where possible, so that `git merge upstream/main` stays easy.
-- Never require more than `sharedLink.read` from Immich, and never write to Immich.
+- Never require more than `sharedLink.read` from Immich, and never write to Immich with the API key. The only write
+  is a guest upload into the inbox share, with that share's own key (`portal/upload.ts`).
 - The CSP is `script-src 'self'`: no inline scripts or event handlers.
 - Every password entry point must go through the lockout.
 - Invalid or failed requests return 404 and must not leak Immich details.

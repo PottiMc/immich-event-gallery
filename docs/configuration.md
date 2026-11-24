@@ -74,6 +74,14 @@ changed in Immich: you decide and remove the photos yourself.
 
 See [Newsletter](#newsletter) for how it works.
 
+#### Guest uploads (optional)
+
+| Variable | Required | Default | Purpose |
+|---|---|---|---|
+| `UPLOAD_NOTIFY_TO` | no | `REMOVAL_REQUEST_TO`, else the `SMTP_FROM` address | Receives an e-mail for every batch of guest photos |
+
+`IMMICH_ADMIN_URL` (above) makes that e-mail link straight to the inbox album. See [Guest uploads](#guest-uploads).
+
 ### Compose only (`.env`)
 
 These are used by `docker-compose.yml` itself and are not passed to the portal:
@@ -223,7 +231,8 @@ The choice is stored in `settings.json` in `DATA_DIR`. It takes effect immediate
 applies.
 
 Branding set on the admin page is stored in `DATA_DIR/branding/` (texts in `branding.json`, colors in `colors.json`,
-plus the uploaded images). The newsletter settings (on/off, position, band at the end, bar) are stored in `settings.json` as well.
+plus the uploaded images). The newsletter settings (on/off, position, band at the end, bar) are stored in `settings.json` as well, and so is
+the inbox for [guest uploads](#guest-uploads).
 
 ## Newsletter
 
@@ -264,6 +273,62 @@ For scripts, the admin server offers a JSON API (POST requests need the `X-CSRF-
 `GET /api/newsletter`, `POST /api/newsletter/uebertragen` (`{ "mails": [...], "an": true }`),
 `POST /api/newsletter/loeschen` (`{ "mail": "..." }`), `GET /api/newsletter.csv` (`?neu=1` new only, `?alle=1` also
 unconfirmed) and `POST /api/mail/test`.
+
+## Guest uploads
+
+Guests can send their own photos and videos, but only into an inbox that you review first. Nothing a guest sends
+reaches an album directly.
+
+**Set up (once):**
+
+1. In Immich, create an album such as *Guest uploads* and share it with a link: switch on *Allow public user to
+   upload* and set a long password. Guests never see this share.
+2. On the admin page, open *Guest uploads*, choose that share as the inbox and save.
+
+**Per event:** next to the normal share of the event album, create a second share of the same album with its own
+password and *Allow public user to upload* switched on. Guests who enter this password see the album plus an
+*Add photos* button; guests with the normal password see no button. One album can have both passwords at the same
+time.
+
+**What guests do:** *Add photos* opens a dialog: name, e-mail address, then photos and videos from the phone or
+computer. The dialog shows a short note that guests should only send their own photos and that people in them
+should agree. The files are sent one by one with a progress bar.
+
+**What you get:** one e-mail per upload with the guest's name and e-mail address (reply goes straight to the guest),
+the album, the file list and a link to the inbox album. In the inbox, each file is named
+`<album>--<guest>--<original name>`. Add the good photos to the event album in Immich, then remove them from the
+inbox. Uploaded files belong to your Immich user and appear in your timeline, like any upload.
+
+**How it works:** each file is streamed through the portal to Immich's `POST /assets` with the inbox share's own key
+and password, so Immich itself checks that the inbox accepts uploads and files the asset into the inbox album. The API
+key still needs only `sharedLink.read`. "Allow public user to upload" on a guest share only marks it as an upload
+share; uploads always go to the inbox. The portal keeps nothing on disk.
+
+**Passing the album on:** the *Share album* dialog of an upload share hands out the link of the album's view-only
+share (the newest one with a password and without uploads), so the right to upload stays with the guests you gave
+that password to. Without such a share, *Share album* is hidden for upload guests and the admin page says so.
+
+**The inbox is never reachable for guests:** its password is ignored on the landing page and on the unlock form, and
+its share key answers 404 on every route.
+
+**Limits:**
+
+| Limit | Value |
+|---|---|
+| Files per upload | 50 |
+| Photo size | 50 MB (JPEG, HEIC/HEIF, PNG, WebP, GIF, AVIF) |
+| Video size | 500 MB (MP4, M4V, MOV, 3GP, WebM) |
+| Per guest (IP, IPv6 /64) and day | 200 files, 5 GB |
+| All guests together per day | 2,000 files, 20 GB |
+| Uploads (= e-mails) per guest and hour | 10, all guests together 60 |
+| Files sent at the same time | 3 per guest, 12 in total |
+
+The first bytes of each file must match its extension, so a renamed file of another type is refused before it
+reaches Immich. A file whose transfer stalls for a minute is dropped. If your reverse proxy limits the request body
+size, raise it to at least the video limit.
+
+Uploads are off unless e-mail works and an inbox is chosen. The *Guest uploads* section on the admin page shows why
+they are off, and the share list marks the inbox and every upload share.
 
 ## Statistics
 

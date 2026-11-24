@@ -47,6 +47,9 @@ When the link expires or is deleted, the album goes offline.
 - **Removal requests.** Guests can select photos and ask for them to be removed for privacy reasons. They have to
   pick a privacy reason, explain it and leave their name and e-mail address; the request is e-mailed to you
   (optional, needs SMTP).
+- **Guest uploads.** A second password for the same album lets chosen guests send their own photos and videos. They
+  land in an inbox album in Immich that you review first; you get one e-mail per upload with the guest's name and
+  e-mail address (optional, needs SMTP).
 - **Brute-force protection.** Per-IP lockout with growing duration, a global cap, and an artificial delay on every
   wrong attempt.
 - **Admin pages** on a separate port: all shares as a compact list with their passwords and warnings (weak, duplicate,
@@ -97,7 +100,9 @@ SHA, and semver tags) for `linux/amd64` and `linux/arm64`.
 
 The portal is the only public component. Immich and the admin pages must stay behind authentication.
 
-- **Least privilege towards Immich:** the API key only needs `sharedLink.read`. The portal never writes to Immich.
+- **Least privilege towards Immich:** the API key only needs `sharedLink.read` and never writes. The one write is a
+  guest upload, which goes with the inbox share's own key into the inbox album, where Immich itself checks that the
+  share allows uploads.
 - **Lockout:** 5 wrong passwords per IP within 15 minutes block that IP for 15 minutes. Each further block doubles the
   duration, up to 24 hours. IPv6 clients are counted per /64. More than 100 failures from anywhere within 15 minutes
   pause password entry for everyone for 5 minutes. QR links keep working because their tokens are not guessable.
@@ -150,6 +155,9 @@ npx eslint src/
 `app/.env` needs at least `IMMICH_URL`, `IMMICH_API_KEY`, `PORTAL_SECRET` and `PUBLIC_BASE_URL`, and optionally
 `PORTAL_ADMIN_PASSWORD` to enable the admin server on port 3001. See [CONTRIBUTING.md](CONTRIBUTING.md) for
 conventions and for how upstream changes are merged.
+
+For a complete local setup with a real Immich, sample albums and a mail catcher, see [dev/README.md](dev/README.md)
+(needs Docker).
 
 ## Credits and license
 

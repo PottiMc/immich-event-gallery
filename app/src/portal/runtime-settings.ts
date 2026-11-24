@@ -25,6 +25,8 @@ export interface RuntimeSettings {
   newsletterAtEnd?: boolean
   /** A bar fixed to the bottom of the screen that opens the sign-up */
   newsletterSticky?: boolean
+  /** Immich shared link (id) that receives guest uploads; empty = uploads off */
+  uploadInboxId?: string
 }
 
 /** Default position of the newsletter band: about three rows on a computer, four on a phone. */
@@ -56,6 +58,9 @@ function sanitize (raw: unknown): RuntimeSettings {
     if (typeof r.newsletterEnabled === 'boolean') settings.newsletterEnabled = r.newsletterEnabled
     if (typeof r.newsletterAtEnd === 'boolean') settings.newsletterAtEnd = r.newsletterAtEnd
     if (typeof r.newsletterSticky === 'boolean') settings.newsletterSticky = r.newsletterSticky
+    if (typeof r.uploadInboxId === 'string' && /^[\w-]{0,100}$/.test(r.uploadInboxId)) {
+      settings.uploadInboxId = r.uploadInboxId
+    }
     if (Number.isInteger(r.newsletterAfter) && (r.newsletterAfter as number) >= 1 &&
       (r.newsletterAfter as number) <= NEWSLETTER_AFTER_MAX) settings.newsletterAfter = r.newsletterAfter as number
   }
@@ -77,6 +82,11 @@ export function newsletterAtEnd (): boolean {
 
 export function newsletterSticky (): boolean {
   return current.newsletterSticky === true
+}
+
+/** The shared link chosen as the inbox for guest uploads, or '' when uploads are off. */
+export function uploadInboxId (): string {
+  return current.uploadInboxId || ''
 }
 
 /** Lay the runtime settings over the loaded config. */

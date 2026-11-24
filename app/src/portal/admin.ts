@@ -13,12 +13,14 @@ import { asyncHandler } from '../http'
 import { log } from '../utils/log'
 import { ASSET_VERSION } from '../version'
 import { renderPage } from '../view/render'
-import { AdminLinkView, AdminPage, PrintCard } from './admin-views'
-import { albumAssetCount, duplicatePasswords, isExpired, isWeakPassword, linkTitle, listSharedLinks, PortalLink } from './links'
+import { AdminLinkView, AdminPage, AdminUploadView, PrintCard } from './admin-views'
+import { albumAssetCount, duplicatePasswords, isExpired, isUploadInbox, isWeakPassword, linkTitle, listSharedLinks, PortalLink } from './links'
 import { suggestPassword } from './passwords'
 import { BRAND, brandAsset, sendBrandFile } from './branding'
 import { adminPassword, adminPort, publicBaseUrl, publicHostLabel, trustProxy } from './settings'
-import { downloadQuality, isDownloadQuality, saveRuntimeSettings, settingsPersistent } from './runtime-settings'
+import { downloadQuality, isDownloadQuality, saveRuntimeSettings, settingsPersistent, uploadInboxId } from './runtime-settings'
+import { mailEnabled } from './mail'
+import { DAY_FILES_PER_GUEST, inboxState, isUploadShare, MAX_FILES_PER_BATCH, MAX_PHOTO_BYTES, MAX_VIDEO_BYTES, viewOnlySibling } from './upload'
 import { Lang, langOf, languageMiddleware, t } from './i18n'
 import { securityHeaders } from './security'
 import { accessToken } from './tokens'
@@ -55,10 +57,21 @@ async function linkCount (link: PortalLink): Promise<number | undefined> {
   return Array.isArray(link.assets) && link.assets.length ? link.assets.length : undefined
 }
 
-async function toView (link: PortalLink, baseUrl: string, duplicates: Set<string>, lang: Lang): Promise<AdminLinkView> {
+interface UploadContext {
+  links: PortalLink[]
+  /** Inbox set up and e-mail working */
+  on: boolean
+}
+
+async function toView (link: PortalLink, baseUrl: string, duplicates: Set<string>, lang: Lang, uploads: UploadContext): Promise<AdminLinkView> {
   const status = isExpired(link) ? 'expired' : link.password ? 'active' : 'no-password'
   const accessUrl = linkAccessUrl(link, baseUrl)
+  const upload = isUploadShare(link)
   return {
+    inbox: isUploadInbox(link),
+    upload,
+    uploadOff: upload && !uploads.on,
+    uploadNoSibling: upload && !viewOnlySibling(uploads.links, link),
     id: link.id,
     title: linkTitle(link),
     albumName: link.album?.albumName,
@@ -89,6 +102,22 @@ async function findLink (id: string): Promise<PortalLink | undefined> {
   return list.ok ? list.links.find(l => l.id === id) : undefined
 }
 
+function uploadView (links: PortalLink[], problem: AdminUploadView['problem'], saved: boolean): AdminUploadView {
+  const inboxId = uploadInboxId()
+  const mb = (bytes: number) => Math.round(bytes / (1024 * 1024))
+  return {
+    inboxId,
+    options: links
+      .filter(link => !isExpired(link) || link.id === inboxId)
+      .map(link => ({ id: link.id, title: linkTitle(link), allowUpload: link.allowUpload === true }))
+      .sort((a, b) => Number(b.allowUpload) - Number(a.allowUpload) || a.title.localeCompare(b.title)),
+    problem: !mailEnabled() ? 'mail' : problem,
+    shareCount: links.filter(isUploadShare).length,
+    limits: [MAX_FILES_PER_BATCH, mb(MAX_PHOTO_BYTES), mb(MAX_VIDEO_BYTES), DAY_FILES_PER_GUEST],
+    saved
+  }
+}
+
 /** The admin app without listening, so tests can mount it. */
 export function createAdminApp () {
   const app = express()
@@ -114,10 +143,13 @@ export function createAdminApp () {
     const lang = langOf(res)
     const { baseUrl, missing } = adminBaseUrl()
     const list = await listSharedLinks(0)
+    const inbox = await inboxState()
+    const uploadsOn = inbox.ok && mailEnabled()
     let views: AdminLinkView[] = []
     if (list.ok) {
       const duplicates = duplicatePasswords(list.links)
-      views = await Promise.all(list.links.map(link => toView(link, baseUrl, duplicates, lang)))
+      const context = { links: list.links, on: uploadsOn }
+      views = await Promise.all(list.links.map(link => toView(link, baseUrl, duplicates, lang, context)))
       views.sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || b.createdAt.localeCompare(a.createdAt))
     }
     res.send(renderPage(h(AdminPage, {
@@ -128,6 +160,7 @@ export function createAdminApp () {
       baseUrlMissing: missing,
       suggestions: Array.from({ length: 6 }, () => suggestPassword(lang)),
       helpOpen: 'vorschlaege' in req.query,
+      uploads: uploadView(list.ok ? list.links : [], inbox.ok ? undefined : inbox.problem, 'uploads-gespeichert' in req.query),
       settings: {
         downloadQuality: downloadQuality(),
         persistent: settingsPersistent(),
@@ -148,6 +181,21 @@ export function createAdminApp () {
     log('Admin: guest download quality set to ' + quality)
     res.redirect(303, (result.ok ? '/?gespeichert' : '/?nicht-dauerhaft') + '#einstellungen')
   })
+
+  app.post('/uploads', express.urlencoded({ extended: false, limit: '2kb' }), asyncHandler(async (req, res) => {
+    const id = typeof req.body?.inboxId === 'string' ? req.body.inboxId : undefined
+    if (!validFormPost(req) || id === undefined) {
+      res.status(400).send(t(langOf(res)).admin.invalidForm)
+      return
+    }
+    if (id && !(await findLink(id))) {
+      res.status(400).send(t(langOf(res)).admin.shareNotFound)
+      return
+    }
+    const result = saveRuntimeSettings({ uploadInboxId: id })
+    log('Admin: upload inbox set to ' + (id || 'none'))
+    res.redirect(303, (result.ok ? '/?uploads-gespeichert' : '/?nicht-dauerhaft') + '#uploads')
+  }))
 
   registerBrandingRoutes(app)
   registerStatsRoutes(app)

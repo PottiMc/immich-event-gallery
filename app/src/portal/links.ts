@@ -14,6 +14,7 @@ import { apiUrl, authHeaders, buildUrl } from '../immich'
 import { KeyType, TimelineBucket } from '../types'
 import { log } from '../utils/log'
 import { TtlLruCache } from '../utils/ttlLruCache'
+import { uploadInboxId } from './runtime-settings'
 import { immichApiKey } from './settings'
 import { accessToken } from './tokens'
 
@@ -27,6 +28,8 @@ export interface PortalLink {
   createdAt: string
   expiresAt: string | null
   allowDownload: boolean
+  /** "Allow public user to upload" in Immich: marks a share whose guests may send photos */
+  allowUpload?: boolean
   assets?: unknown[]
   album?: {
     id: string
@@ -125,9 +128,15 @@ export function isExpired (link: PortalLink, now = dayjs()): boolean {
   return !!link.expiresAt && dayjs(link.expiresAt).isBefore(now)
 }
 
+/** Whether this link is the inbox for guest uploads (never opened by guests). */
+export function isUploadInbox (link: PortalLink): boolean {
+  const id = uploadInboxId()
+  return !!id && link.id === id
+}
+
 /** Links a guest can reach through the portal password field. */
 export function portalLinks (links: PortalLink[]): PortalLink[] {
-  return links.filter(link => !!link.password && !isExpired(link))
+  return links.filter(link => !!link.password && !isExpired(link) && !isUploadInbox(link))
 }
 
 export function linkTitle (link: PortalLink): string {

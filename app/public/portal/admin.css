@@ -603,3 +603,20 @@ code {
   .nl-mail { grid-template-columns: 1fr; }
   .nl-mail dd { margin: 0 0 8px; }
 }
+
+/* Guest uploads */
+.adm-info { color: var(--eg-gold-light); background: rgba(var(--eg-accent-rgb), 0.16); }
+.adm-row-title .adm-note { margin: 4px 0 0; }
+.adm-upload-form { flex-direction: row; flex-wrap: wrap; align-items: flex-end; }
+.adm-select { display: flex; flex-direction: column; gap: 6px; font-weight: 600; min-width: min(360px, 100%); }
+.adm-select select {
+  padding: 10px 12px;
+  color: var(--eg-text);
+  background: var(--eg-field, rgba(0, 0, 0, 0.35));
+  border: 1.5px solid var(--eg-line);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 400;
+}
+.adm-select select:focus-visible { outline: none; border-color: var(--eg-gold); }

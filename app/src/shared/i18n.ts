@@ -40,7 +40,18 @@ const en = {
   fileBaseName: 'photo',
   photoNumber: (n: number) => `Photo ${n}`,
   removalMax: (max: number) => `You can select up to ${max} photos per request.`,
-  removalFailed: 'Sorry, that didn’t work. Please try again.'
+  removalFailed: 'Sorry, that didn’t work. Please try again.',
+  uploadSelected: (n: number) => n === 1 ? '1 file selected' : `${n} files selected`,
+  uploadWaiting: 'Waiting …',
+  uploadDone: 'Sent ✓',
+  uploadDuplicate: 'Already there ✓',
+  uploadFailed: 'Not sent',
+  uploadSkipType: 'Not a photo or video – skipped',
+  uploadSkipSize: (mb: number) => `Larger than ${mb} MB – skipped`,
+  uploadSummary: (ok: number, total: number) => `${ok} of ${total} files sent.`,
+  uploadChooseFirst: 'Please choose at least one photo or video.',
+  uploadTooMany: (max: number) => `Please choose no more than ${max} files at a time.`,
+  uploadLeave: 'Your photos are still being sent. Leave anyway?'
 }
 
 export type ClientMessages = typeof en
@@ -73,7 +84,18 @@ const de: ClientMessages = {
   fileBaseName: 'bild',
   photoNumber: (n: number) => `Bild ${n}`,
   removalMax: (max: number) => `Du kannst bis zu ${max} Bilder pro Anfrage auswählen.`,
-  removalFailed: 'Das hat leider nicht geklappt. Bitte versuch es noch einmal.'
+  removalFailed: 'Das hat leider nicht geklappt. Bitte versuch es noch einmal.',
+  uploadSelected: (n: number) => n === 1 ? '1 Datei ausgewählt' : `${n} Dateien ausgewählt`,
+  uploadWaiting: 'Wartet …',
+  uploadDone: 'Gesendet ✓',
+  uploadDuplicate: 'War schon da ✓',
+  uploadFailed: 'Nicht gesendet',
+  uploadSkipType: 'Kein Foto oder Video – übersprungen',
+  uploadSkipSize: (mb: number) => `Größer als ${mb} MB – übersprungen`,
+  uploadSummary: (ok: number, total: number) => `${ok} von ${total} Dateien gesendet.`,
+  uploadChooseFirst: 'Bitte wähl mindestens ein Foto oder Video aus.',
+  uploadTooMany: (max: number) => `Bitte wähl höchstens ${max} Dateien auf einmal aus.`,
+  uploadLeave: 'Deine Fotos werden noch gesendet. Trotzdem verlassen?'
 }
 
 export const CLIENT_MESSAGES: Record<Lang, ClientMessages> = { en, de }

@@ -14,6 +14,7 @@ import { initLightbox, openLightbox } from './lightbox.js'
 import { computeLayoutAndRender, onScroll } from './virtualisation.js'
 import { initAlbumShare } from './portal.js'
 import { initRemovalRequest } from './removal.js'
+import { initUploads } from './upload.js'
 import { initNewsletterBand } from './newsletter.js'
 
 function readInitParams (): InitParams {
@@ -32,6 +33,7 @@ function init () {
   state.portal = params.portal || null
   initAlbumShare()
   initRemovalRequest()
+  initUploads()
   state.container = document.getElementById('gallery')
   if (!state.container) return
 

@@ -17,7 +17,7 @@ import { asyncHandler } from '../http'
 import { getShareByKey, isKey } from '../immich'
 import { log } from '../utils/log'
 import { renderPage } from '../view/render'
-import { listSharedLinks, matchAccessToken, matchPassword, passwordEquals, PortalLink } from './links'
+import { isUploadInbox, listSharedLinks, matchAccessToken, matchPassword, passwordEquals, PortalLink } from './links'
 import { clientIp as requestIp, throttleKey } from './security'
 import { publicBaseUrl, sessionDays } from './settings'
 import { LoginThrottle } from './throttle'
@@ -161,6 +161,8 @@ async function verifySharePassword (key: string, input: string): Promise<{ passw
     list = await listSharedLinks(5_000)
     link = list.ok ? list.links.find(l => l.key === key) : undefined
   }
+  // The inbox for guest uploads is never opened by guests, whatever they type
+  if (link && isUploadInbox(link)) return undefined
   if (link) {
     // Same forgiving comparison as the landing page; the session gets the
     // real password, which is what Immich expects
