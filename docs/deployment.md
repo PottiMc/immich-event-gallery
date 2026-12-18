@@ -44,11 +44,13 @@ start with `eg_`, and it uses its own folders and different ports.
 ## 1. Create the data folders
 
 ```bash
-sudo mkdir -p /opt/immich-event-gallery/library /opt/immich-event-gallery/postgres /opt/immich-event-gallery/branding
+sudo mkdir -p /opt/immich-event-gallery/library /opt/immich-event-gallery/postgres /opt/immich-event-gallery/cache /opt/immich-event-gallery/branding
 ```
 
 - `library` holds photos, videos and Immich's daily database dumps. It can grow large, so put it on your big disk.
 - `postgres` holds the database. Put it on a **local disk**, ideally an SSD, and **never on a network share**.
+- `cache` holds Immich's disposable cache, for example reverse geocoding data. Put it on a local disk, ideally an
+  SSD. It needs no backup.
 - `branding` (optional) holds your logos, icons and `branding.json`. See [Branding](configuration.md#branding). If you
   leave it empty, the portal uses its neutral defaults.
 
@@ -208,9 +210,17 @@ If only one of the lines is there, it is used for both languages. Guests do not 
 - **Portal:** pull the new image and recreate the container with `docker compose pull portal && docker compose
   up -d`. In Portainer, use *Update the stack* with *Re-pull image*. For reproducible deployments, pin `PORTAL_IMAGE`
   to a version or SHA tag instead of `latest`.
-- **Immich:** `IMMICH_VERSION=v3` follows the latest v3 release whenever you re-pull. Read the
-  [release notes](https://github.com/immich-app/immich/releases) first, or pin a version such as `v3.2.2`. When Immich
+- **Immich:** `IMMICH_VERSION=v4` follows the latest v4 release whenever you re-pull. Read the
+  [release notes](https://github.com/immich-app/immich/releases) first, or pin a version such as `v4.0.0`. When Immich
   publishes a new compose template, compare its database and Valkey image digests with the ones in this stack.
+- **From Immich v3 to v4:** back up first (see below), then set `IMMICH_VERSION=v4`, add `CACHE_LOCATION` to `.env`
+  and redeploy with the current `docker-compose.yml`, which mounts the new `/cache` folder. Immich migrates its
+  database on the first start. The portal needs no change. A v4 server needs mobile apps v3 or newer. Read the [v4.0.0
+  release notes](https://github.com/immich-app/immich/releases/tag/v4.0.0) for all breaking changes.
+- **Postgres:** the stack keeps the Postgres 14 image, which Immich v4 still supports. Immich v4 offers an optional
+  switch to Postgres 19 through the `-upgrade` database image. Wait with it until the migrator's early bugs are fixed
+  (for example [#34216](https://github.com/immich-app/immich/issues/34216) and
+  [#34219](https://github.com/immich-app/immich/issues/34219)), and only switch with a fresh backup.
 
 ## Backup
 

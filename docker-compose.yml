@@ -10,7 +10,8 @@
 # paste the variables under "Environment variables" -> "Advanced mode".
 # Full guide: docs/deployment.md
 #
-# Based on the official Immich docker-compose.yml (v3.2.2).
+# Based on the official Immich docker-compose.yml (v4.0.0). The database stays
+# on the Postgres 14 image for now; see "Updates" in docs/deployment.md.
 #
 # Hardening:
 # - Two networks: the portal only reaches the Immich server, not the
@@ -32,9 +33,11 @@ x-logging: &logging
 services:
   immich-server:
     container_name: eg_immich_server
-    image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION:-v3}
+    image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION:-v4}
     volumes:
       - ${UPLOAD_LOCATION}:/data
+      # Disposable cache (e.g. reverse geocoding data), ideally on a local SSD
+      - ${CACHE_LOCATION:-./cache}:/cache
       - /etc/localtime:/etc/localtime:ro
     environment:
       DB_HOSTNAME: database
@@ -70,7 +73,7 @@ services:
     container_name: eg_immich_machine_learning
     # Hardware acceleration: append -openvino (Intel), -cuda (NVIDIA) etc. to
     # the tag, see https://docs.immich.app/features/ml-hardware-acceleration
-    image: ghcr.io/immich-app/immich-machine-learning:${IMMICH_VERSION:-v3}
+    image: ghcr.io/immich-app/immich-machine-learning:${IMMICH_VERSION:-v4}
     volumes:
       - eg-model-cache:/cache
     environment:

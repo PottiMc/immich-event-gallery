@@ -91,8 +91,9 @@ These are used by `docker-compose.yml` itself and are not passed to the portal:
 | `UPLOAD_LOCATION` | – | Host folder for photos, videos and Immich's database dumps |
 | `DB_DATA_LOCATION` | – | Host folder for the Postgres data (local disk only) |
 | `BRANDING_LOCATION` | `./branding` | Host folder with your logos, icons and `branding.json`, mounted read-only |
+| `CACHE_LOCATION` | `./cache` | Host folder for Immich's disposable cache (local disk, ideally SSD; no backup needed) |
 | `DB_PASSWORD` | – | Postgres password (letters and digits only) |
-| `IMMICH_VERSION` | `v3` | Immich image tag |
+| `IMMICH_VERSION` | `v4` | Immich image tag |
 | `BIND_IP` | `0.0.0.0` | Host address the published ports listen on |
 | `IMMICH_HOST_PORT` | `2284` | Host port of the Immich web UI |
 | `PORTAL_HOST_PORT` | `3100` | Host port of the guest portal |

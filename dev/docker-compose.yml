@@ -15,9 +15,10 @@ name: eg-dev
 
 services:
   immich-server:
-    image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION:-v3}
+    image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION:-v4}
     volumes:
       - eg-dev-upload:/data
+      - eg-dev-cache:/cache
     environment:
       DB_HOSTNAME: database
       DB_USERNAME: postgres
@@ -60,3 +61,4 @@ services:
 volumes:
   eg-dev-upload:
   eg-dev-db:
+  eg-dev-cache:
