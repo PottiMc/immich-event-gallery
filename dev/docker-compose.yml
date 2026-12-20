@@ -15,9 +15,10 @@ name: eg-dev
 
 services:
   immich-server:
-    image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION:-v3}
+    image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION:-v4}
     volumes:
       - eg-dev-upload:/data
+      - eg-dev-cache:/cache
     environment:
       DB_HOSTNAME: database
       DB_USERNAME: postgres
@@ -39,7 +40,7 @@ services:
     restart: unless-stopped
 
   database:
-    image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
+    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0-upgrade
     environment:
       POSTGRES_PASSWORD: eg-dev-postgres
       POSTGRES_USER: postgres
@@ -60,3 +61,4 @@ services:
 volumes:
   eg-dev-upload:
   eg-dev-db:
+  eg-dev-cache:
