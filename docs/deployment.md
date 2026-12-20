@@ -217,10 +217,15 @@ If only one of the lines is there, it is used for both languages. Guests do not 
   and redeploy with the current `docker-compose.yml`, which mounts the new `/cache` folder. Immich migrates its
   database on the first start. The portal needs no change. A v4 server needs mobile apps v3 or newer. Read the [v4.0.0
   release notes](https://github.com/immich-app/immich/releases/tag/v4.0.0) for all breaking changes.
-- **Postgres:** the stack keeps the Postgres 14 image, which Immich v4 still supports. Immich v4 offers an optional
-  switch to Postgres 19 through the `-upgrade` database image. Wait with it until the migrator's early bugs are fixed
-  (for example [#34216](https://github.com/immich-app/immich/issues/34216) and
-  [#34219](https://github.com/immich-app/immich/issues/34219)), and only switch with a fresh backup.
+- **Postgres 14 to 19:** the stack uses Immich's `19-vectorchord1.5.0-upgrade` database image. On a new install it
+  creates the database; on an existing install it migrates the Postgres 14 data in place on the first start. Back up
+  first, stop the stack (`docker compose down`), then start it with the current `docker-compose.yml`. The database log
+  shows `Major upgrade 14 -> 19 complete`, and Immich rebuilds its search indexes on the next start. The old data stays
+  in `14.bak` inside `DB_DATA_LOCATION`; delete that folder once everything works. Do not pin the image to an older
+  digest: early builds created an empty database instead of migrating
+  ([#34219](https://github.com/immich-app/immich/issues/34219)). If the database stops with a permissions error on
+  its data folder, set that folder to `750` on the host
+  ([#34252](https://github.com/immich-app/immich/issues/34252)).
 
 ## Backup
 
