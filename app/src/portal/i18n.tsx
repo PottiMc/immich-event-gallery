@@ -169,13 +169,19 @@ const en = {
 
   mail: {
     errors: {
-      auth: 'Login rejected – check SMTP_USER and SMTP_PASS.',
+      auth: 'Login rejected – check SMTP_USER and SMTP_PASS, and whether your mail provider deactivated the SMTP key.',
       sender: 'Sender rejected – is the SMTP_FROM address verified with your mail provider?',
       recipient: 'Recipient rejected.',
       unreachable: 'Mail server not reachable – check SMTP_HOST and SMTP_PORT.',
       tls: 'Encryption does not match the port – port 465 needs SMTP_SECURITY=ssl, port 587 starttls.',
       other: 'Sending failed.'
-    } as Record<'auth' | 'sender' | 'recipient' | 'unreachable' | 'tls' | 'other', string>
+    } as Record<'auth' | 'sender' | 'recipient' | 'unreachable' | 'tls' | 'other', string>,
+    broken: (date: string) => `E-mail has not been working since ${date}.`,
+    brokenLink: 'Check e-mail and send a test',
+    keepaliveSubject: 'Automatic test e-mail from the photo portal',
+    keepaliveText: (days: number) => 'Sending e-mail from the photo portal works. There is nothing you need to do.\n\n' +
+      `The portal sends this e-mail by itself when it has not sent any other for ${days} days. That keeps the SMTP key ` +
+      'active, because some mail providers deactivate unused keys.'
   },
 
   nlAdmin: {
@@ -228,6 +234,8 @@ const en = {
     </>,
     mailStatus: 'E-mail',
     mailNotify: 'Notifications go to',
+    mailLastSent: 'Last e-mail sent',
+    mailNeverSent: 'none recorded yet',
     testButton: 'Send a test e-mail',
     testOk: (to: string) => `Test e-mail sent to ${to} ✓`,
     testFailed: (text: string) => `Test e-mail failed: ${text}`,
@@ -842,13 +850,19 @@ const de: Messages = {
 
   mail: {
     errors: {
-      auth: 'Anmeldung abgelehnt – SMTP_USER und SMTP_PASS prüfen.',
+      auth: 'Anmeldung abgelehnt – SMTP_USER und SMTP_PASS prüfen, und ob der SMTP-Schlüssel beim Mail-Anbieter (z. B. Brevo) deaktiviert wurde.',
       sender: 'Absender abgelehnt – ist die Adresse aus SMTP_FROM beim Mail-Anbieter (z. B. Brevo) bestätigt?',
       recipient: 'Empfänger abgelehnt.',
       unreachable: 'Mailserver nicht erreichbar – SMTP_HOST und SMTP_PORT prüfen.',
       tls: 'Verschlüsselung passt nicht zum Port – Port 465 braucht SMTP_SECURITY=ssl, Port 587 starttls.',
       other: 'Versand fehlgeschlagen.'
-    } as Record<'auth' | 'sender' | 'recipient' | 'unreachable' | 'tls' | 'other', string>
+    } as Record<'auth' | 'sender' | 'recipient' | 'unreachable' | 'tls' | 'other', string>,
+    broken: (date: string) => `Der Mailversand klappt seit ${date} nicht.`,
+    brokenLink: 'Mailversand prüfen und Testmail senden',
+    keepaliveSubject: 'Automatische Testmail vom Bilder-Portal',
+    keepaliveText: (days: number) => 'Der Mailversand vom Bilder-Portal klappt. Du musst nichts tun.\n\n' +
+      `Das Portal schickt diese Mail von selbst, wenn es ${days} Tage lang keine andere verschickt hat. So bleibt der ` +
+      'SMTP-Schlüssel aktiv, denn manche Mail-Anbieter (z. B. Brevo) deaktivieren unbenutzte Schlüssel.'
   },
 
   nlAdmin: {
@@ -902,6 +916,8 @@ const de: Messages = {
     </>,
     mailStatus: 'Mailversand',
     mailNotify: 'Benachrichtigungen gehen an',
+    mailLastSent: 'Letzte Mail verschickt',
+    mailNeverSent: 'noch keine erfasst',
     testButton: 'Testmail senden',
     testOk: (to: string) => `Testmail an ${to} gesendet ✓`,
     testFailed: (text: string) => `Testmail fehlgeschlagen: ${text}`,

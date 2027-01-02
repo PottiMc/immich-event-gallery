@@ -33,6 +33,7 @@ import { handleRemovalRequest } from './portal/removal'
 import { handleNewsletterSignup } from './portal/newsletter'
 import { handleUploadFile, handleUploadFinish, handleUploadStart } from './portal/upload'
 import { logMailConfig } from './portal/mail'
+import { startMailKeepalive } from './portal/mail-keepalive'
 import { shareKeyGuard } from './portal/key-guard'
 import { securityHeaders } from './portal/security'
 import { BRAND, brandAsset, sendBrandFile } from './portal/branding'
@@ -463,6 +464,7 @@ const port = Number(process.env.IPP_PORT) || 3000
 const server = app.listen(port, () => {
   console.log(dayjs().format() + ' Server started on port ' + port)
   logMailConfig()
+  startMailKeepalive()
   // Bail out early if the Immich server is older than IPP supports, rather
   // than silently serving broken album shares. Unknown/unreachable is
   // tolerated (logs a warning and continues) - see enforceMinimumImmichVersion.

@@ -51,6 +51,12 @@ The *Newsletter* tab on the admin page shows these settings (without the passwor
 the sender address. SMTP errors are explained there and in the log: login rejected, sender rejected, recipient
 rejected, server unreachable, or encryption not matching the port.
 
+Some providers deactivate SMTP keys that are not used for a while (Brevo after 90 days). To prevent that, the portal
+sends a short test e-mail to the sender address when it has not sent any e-mail for 60 days, and once on the first
+start, when it has no record yet. If sending fails, the admin overview shows the error, and the portal tries again
+once a day until it works. The time of the last e-mail and the current error are stored in `mail.json` in `DATA_DIR`;
+if that folder is not writable, no automatic test e-mails are sent.
+
 #### Removal requests (optional)
 
 With e-mail set up and `REMOVAL_REQUEST_TO` set, the gallery shows a *Remove photos* button. Guests select photos, pick

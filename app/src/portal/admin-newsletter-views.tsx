@@ -4,7 +4,7 @@
  */
 
 import dayjs from 'dayjs'
-import { AdminHeader } from './admin-views'
+import { AdminHeader, MailBrokenAlert } from './admin-views'
 import { Lang, Messages, t } from './i18n'
 import { NewsletterEntry } from './newsletter'
 import { NEWSLETTER_AFTER_MAX } from './runtime-settings'
@@ -24,6 +24,8 @@ export interface NewsletterAdminProps {
   sticky: boolean
   mailOn: boolean
   mailDescription: string
+  /** ISO time of the last e-mail the relay accepted */
+  mailLastSentAt?: string
   notify: string
   persistent: boolean
   notice?: string
@@ -95,6 +97,7 @@ export function NewsletterAdminPage (props: NewsletterAdminProps) {
         <main class="adm-main">
           {props.notice && <p class="adm-saved" role="status">{props.notice}</p>}
           {props.error && <div class="adm-alert" role="alert">{props.error}</div>}
+          {!props.error && <MailBrokenAlert lang={props.lang}/>}
 
           <section class="adm-help" id="newsletter" aria-labelledby="newsletter-title">
             <h2 id="newsletter-title">
@@ -159,6 +162,7 @@ export function NewsletterAdminPage (props: NewsletterAdminProps) {
               <dl class="adm-image-meta nl-mail">
                 <dt>{n.mailStatus}</dt><dd><code>{props.mailDescription}</code></dd>
                 <dt>{n.mailNotify}</dt><dd>{props.notify}</dd>
+                <dt>{n.mailLastSent}</dt><dd>{props.mailLastSentAt ? when(props.mailLastSentAt, m) : n.mailNeverSent}</dd>
               </dl>
               <form method="post" action="/newsletter/testmail" class="nl-test">
                 <input type="hidden" name="csrf" value={props.csrf}/>

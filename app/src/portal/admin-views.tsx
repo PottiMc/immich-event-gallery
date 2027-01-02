@@ -4,11 +4,14 @@
  * printable cards.
  */
 
+import dayjs from 'dayjs'
 import { adminFormToken } from './admin-forms'
 import { brandUrl } from './branding'
 import { CardOptions } from './card'
 import { ComponentChildren } from 'preact'
 import { Lang, Messages, t } from './i18n'
+import { mailEnabled, mailFailureText } from './mail'
+import { mailStatus } from './mail-status'
 import { pendingCount } from './newsletter'
 import { DownloadQuality } from './runtime-settings'
 import { brandName, cardIcon } from './settings'
@@ -261,6 +264,19 @@ export function AdminHeader ({ lang, active, title, subtitle }: AdminHeaderProps
   )
 }
 
+/** Shown while e-mail is broken; gone after the next successful send. */
+export function MailBrokenAlert ({ lang, link }: { lang: Lang, link?: boolean }) {
+  const failure = mailEnabled() ? mailStatus().failure : undefined
+  if (!failure) return null
+  const m = t(lang)
+  return (
+    <div class="adm-alert" role="alert">
+      <strong>{m.mail.broken(dayjs(failure.since).format(m.dateFormat + ' HH:mm'))}</strong> {mailFailureText(failure, lang)}
+      {link && <> <a href="/newsletter#einstellungen">{m.mail.brokenLink} →</a></>}
+    </div>
+  )
+}
+
 export function AdminPage (props: AdminPageProps) {
   const m = t(props.lang)
   const brand = brandName(props.lang)
@@ -282,6 +298,7 @@ export function AdminPage (props: AdminPageProps) {
         />
 
         <main class="adm-main">
+          <MailBrokenAlert lang={props.lang} link/>
           {pendingCount() > 0 && (
             <p class="adm-alert adm-alert-info">
               <a href="/newsletter#newsletter">{m.nlAdmin.overviewHint(pendingCount())} →</a>

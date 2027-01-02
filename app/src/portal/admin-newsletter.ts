@@ -28,6 +28,7 @@ import { adminFormToken, validFormPost } from './admin-forms'
 import { NewsletterAdminPage } from './admin-newsletter-views'
 import { Lang, langOf, t } from './i18n'
 import { describeMailConfig, isValidEmail, mailConfig, mailEnabled, mailErrorText, sendMail } from './mail'
+import { mailStatus } from './mail-status'
 import { listEntries, markTransferred, NewsletterEntry, notifyAddress, pendingCount, pendingEntries, removeEntry } from './newsletter'
 import {
   NEWSLETTER_AFTER_MAX,
@@ -66,6 +67,7 @@ function render (req: Request, res: Response, status = 200, extra: { notice?: st
     sticky: newsletterSticky(),
     mailOn: mailEnabled(),
     mailDescription: describeMailConfig(),
+    mailLastSentAt: mailStatus().lastSentAt,
     notify: notifyAddress(),
     persistent: settingsPersistent(),
     notice,

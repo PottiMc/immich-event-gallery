@@ -1,6 +1,9 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import http from 'http'
 import { AddressInfo } from 'net'
+import { mkdtempSync, rmSync } from 'fs'
+import { tmpdir } from 'os'
+import { join } from 'path'
 import express from 'express'
 import { h } from 'preact'
 import {
@@ -48,10 +51,20 @@ const valid = {
   confirm: true
 }
 
+let data: string
+
 beforeAll(() => {
+  // sendMail records its status there
+  data = mkdtempSync(join(tmpdir(), 'eg-removal-'))
+  process.env.DATA_DIR = data
   process.env.PORTAL_SECRET = 'test-secret-test-secret-test-secret-123'
   process.env.BRANDING_DIR = 'tests/no-branding'
   resetBrandingCache()
+})
+
+afterAll(() => {
+  delete process.env.DATA_DIR
+  rmSync(data, { recursive: true, force: true })
 })
 
 describe('parseRemovalRequest', () => {

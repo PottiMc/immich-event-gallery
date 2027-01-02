@@ -43,6 +43,9 @@ Immich is automatically online.
   (`viewOnlySibling`) or is hidden.
 - E-mail (`portal/mail.ts`) is shared by removal requests, guest uploads and the newsletter: env `SMTP_*`, one connection per send,
   sends queued one at a time, strict address check, readable SMTP error causes, one startup log line.
+  `sendMail` records the last success and a current failure in `DATA_DIR/mail.json` (`portal/mail-status.ts`);
+  `portal/mail-keepalive.ts` sends the operator a test e-mail after 60 days without any (providers deactivate unused
+  SMTP keys) and retries daily while sending is broken. The admin overview shows the failure.
 - Newsletter (`portal/newsletter.ts`, `client/newsletter.ts`, admin tab in `portal/admin-newsletter.ts`): switched on
   in the admin (`settings.json`), a sign-up band placed between the photo rows by `insertBand` in `client/layout.ts`,
   optionally a second band after the last photo and a sticky bottom bar that opens the form in a dialog.

@@ -19,6 +19,7 @@ import nodemailer, { SendMailOptions, Transporter } from 'nodemailer'
 import { log } from '../utils/log'
 import { isLang } from '../shared/i18n'
 import { defaultLang, Lang, t } from './i18n'
+import { MailFailure, recordMailFailure, recordMailSent } from './mail-status'
 import { brandName } from './settings'
 
 export const MAX_EMAIL = 200
@@ -163,7 +164,13 @@ export function sendMail (mail: OutgoingMail): Promise<void> {
       messageId: `<${crypto.randomUUID()}@${domain}>`,
       headers: { 'Auto-Submitted': 'auto-generated' }
     }
-    await transport(config).sendMail(options)
+    try {
+      await transport(config).sendMail(options)
+    } catch (e) {
+      recordMailFailure(mailErrorKind(e), errorDetail(e))
+      throw e
+    }
+    recordMailSent()
   }
   const result = queue.then(run, run)
   // Keep the queue going whatever happens to this mail
@@ -186,9 +193,16 @@ export function mailErrorKind (error: unknown): MailErrorKind {
   return 'other'
 }
 
+function errorDetail (error: unknown): string {
+  return (error instanceof Error ? error.message : String(error)).slice(0, 200)
+}
+
 /** Readable text for the log and the admin page. */
 export function mailErrorText (error: unknown, lang: Lang = operatorLang()): string {
-  const m = t(lang).mail
-  const detail = error instanceof Error ? error.message : String(error)
-  return m.errors[mailErrorKind(error)] + ' (' + detail.slice(0, 200) + ')'
+  return mailFailureText({ kind: mailErrorKind(error), detail: errorDetail(error) }, lang)
+}
+
+/** The same text for a failure remembered in mail.json. */
+export function mailFailureText (failure: Pick<MailFailure, 'kind' | 'detail'>, lang: Lang): string {
+  return t(lang).mail.errors[failure.kind] + ' (' + failure.detail + ')'
 }
